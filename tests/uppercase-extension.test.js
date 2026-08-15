@@ -6,7 +6,7 @@ const { test } = require('node:test')
 
 const plugin = require('../dist/plugin.js')
 
-test('opens URL files with an uppercase extension', async t => {
+test('opens uppercase URL files but ignores WebDAV reads', async t => {
     const folder = await mkdtemp(path.join(os.tmpdir(), 'hfs-url-file-'))
     t.after(() => rm(folder, { recursive: true, force: true }))
     const file = path.join(folder, 'Example.URL')
@@ -15,7 +15,6 @@ test('opens URL files with an uppercase extension', async t => {
     let redirectedTo
     const middleware = plugin.init({ require }).middleware
     const after = middleware({
-        get() { return '' },
         query: {},
         state: { fileSource: file },
         redirect(url) { redirectedTo = url },
@@ -23,4 +22,14 @@ test('opens URL files with an uppercase extension', async t => {
     await after()
 
     assert.equal(redirectedTo, 'https://example.com/')
+
+    redirectedTo = undefined
+    const webdavAfter = middleware({
+        query: {},
+        state: { fileSource: file, webdavDetected: true },
+        redirect(url) { redirectedTo = url },
+    })
+    await webdavAfter()
+
+    assert.equal(redirectedTo, undefined)
 })

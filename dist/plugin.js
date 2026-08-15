@@ -1,15 +1,16 @@
-exports.version = 1.2
+exports.version = 1.3
 exports.description = "Windows URL files (redirect on open)"
-exports.apiRequired = 1
+exports.apiRequired = 13
 exports.repo = "rejetto/windows-url-files"
 exports.changelog = [
     { "version": 1.1, "message": "Fix for WebDAV" },
-    { "version": 1.2, "message": "Fix: Open URL files regardless of extension capitalization" }
+    { "version": 1.2, "message": "Fix: Open URL files regardless of extension capitalization" },
+    { "version": 1.3, "message": "Fix: Ignore URL files opened through WebDAV" }
 ]
 
 exports.init = api => ({
     middleware: ctx => async () => { // wait for it to be processed, so that permissions and the rest is taken care of
-        if (ctx.get('user-agent').includes('MiniRedir')) return // skip WebDAV request
+        if (ctx.state.webdavDetected) return
         if ('dl' in ctx.query) return // forced download
         const file = ctx.state.fileSource
             || ctx.fileSource // legacy
